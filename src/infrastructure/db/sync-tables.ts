@@ -13,12 +13,22 @@ export async function syncTables() {
       "email" varchar(255) NOT NULL UNIQUE,
       "password_hash" varchar(255) NOT NULL,
       "full_name" varchar(255) NOT NULL,
+      "document_type" varchar(30),
+      "document_number" varchar(50),
+      "phone" varchar(30),
+      "address" varchar(255),
       "role" varchar(20) DEFAULT 'USER' NOT NULL,
       "status" varchar(30) DEFAULT 'PENDING_APPROVAL' NOT NULL,
       "created_at" timestamp with time zone DEFAULT now() NOT NULL,
       "updated_at" timestamp with time zone DEFAULT now() NOT NULL
     );
   `);
+
+  // Migración idempotente para agregar columnas a tablas de usuarios ya existentes
+  await db.execute(sql`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "document_type" varchar(30);`);
+  await db.execute(sql`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "document_number" varchar(50);`);
+  await db.execute(sql`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "phone" varchar(30);`);
+  await db.execute(sql`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "address" varchar(255);`);
 
   // 2. Audit Logs Table
   await db.execute(sql`
@@ -152,7 +162,7 @@ export async function syncTables() {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_progress_user" ON "user_progress" ("user_id");`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_progress_lesson" ON "user_progress" ("lesson_id");`);
 
-  console.log('✅ Todas las tablas, índices y administrador inicial fueron sincronizados con éxito.');
+  console.log('✅ Todas las tablas, columnas e índices fueron sincronizados con éxito.');
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('sync-tables.ts')) {

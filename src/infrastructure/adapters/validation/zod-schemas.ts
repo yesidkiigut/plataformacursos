@@ -1,28 +1,38 @@
 import { z } from 'zod';
 
 // 1. User Authentication & Registration Schemas
-export const RegisterUserSchema = z.object({
-  email: z
-    .string({ required_error: 'El email es obligatorio' })
-    .email('Formato de correo electrónico inválido')
-    .max(255)
-    .trim()
-    .toLowerCase(),
-  password: z
-    .string({ required_error: 'La contraseña es obligatoria' })
-    .min(8, 'La contraseña debe contener al menos 8 caracteres')
-    .max(128)
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-      'La contraseña debe contener mayúscula, minúscula y número'
-    ),
-  fullName: z
-    .string({ required_error: 'El nombre completo es obligatorio' })
-    .min(2, 'El nombre debe tener al menos 2 caracteres')
-    .max(100)
-    .trim()
-    .transform((val) => val.replace(/[<>]/g, '')),
-});
+export const RegisterUserSchema = z
+  .object({
+    fullName: z
+      .string({ required_error: 'El nombre completo es obligatorio' })
+      .min(2, 'El nombre debe tener al menos 2 caracteres')
+      .max(100)
+      .trim()
+      .transform((val) => val.replace(/[<>]/g, '')),
+    email: z
+      .string({ required_error: 'El email es obligatorio' })
+      .email('Formato de correo electrónico inválido')
+      .max(255)
+      .trim()
+      .toLowerCase(),
+    documentType: z.string().min(2).default('CC'),
+    documentNumber: z.string().min(4).max(50).trim(),
+    phone: z.string().min(7).max(30).trim(),
+    address: z.string().min(4).max(255).trim(),
+    password: z
+      .string({ required_error: 'La contraseña es obligatoria' })
+      .min(8, 'La contraseña debe contener al menos 8 caracteres')
+      .max(128)
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+        'La contraseña debe contener mayúscula, minúscula y número'
+      ),
+    confirmPassword: z.string().min(1, 'Debes confirmar tu contraseña'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Las contraseñas no coinciden',
+    path: ['confirmPassword'],
+  });
 
 export const LoginUserSchema = z.object({
   email: z.string().email().trim().toLowerCase(),

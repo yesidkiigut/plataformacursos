@@ -13,6 +13,10 @@ export class DrizzleUserRepository implements IUserRepository {
       email: row.email,
       passwordHash: row.passwordHash,
       fullName: row.fullName,
+      documentType: row.documentType,
+      documentNumber: row.documentNumber,
+      phone: row.phone,
+      address: row.address,
       role: row.role,
       status: row.status,
       createdAt: row.createdAt,
@@ -52,12 +56,21 @@ export class DrizzleUserRepository implements IUserRepository {
     return rows.length > 0;
   }
 
+  public async findPendingUsers(): Promise<User[]> {
+    const rows = await this.db.select().from(usersTable);
+    return rows.map((r) => this.mapToDomain(r));
+  }
+
   public async save(user: User): Promise<void> {
     await this.db.insert(usersTable).values({
       id: user.id,
       email: user.email,
       passwordHash: user.passwordHash,
       fullName: user.fullName,
+      documentType: user.documentType || null,
+      documentNumber: user.documentNumber || null,
+      phone: user.phone || null,
+      address: user.address || null,
       role: user.role,
       status: user.status,
       createdAt: user.createdAt,
@@ -72,6 +85,10 @@ export class DrizzleUserRepository implements IUserRepository {
         email: user.email,
         passwordHash: user.passwordHash,
         fullName: user.fullName,
+        documentType: user.documentType || null,
+        documentNumber: user.documentNumber || null,
+        phone: user.phone || null,
+        address: user.address || null,
         role: user.role,
         status: user.status,
         updatedAt: user.updatedAt,

@@ -41,10 +41,17 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    const result = await container.registerUserUseCase.execute({
+    const result = await container.registerPendingUserUseCase.execute({
       email: validation.data.email,
       password: validation.data.password,
       fullName: validation.data.fullName,
+      documentType: validation.data.documentType,
+      documentNumber: validation.data.documentNumber,
+      phone: validation.data.phone,
+      address: validation.data.address,
+      referenceNumber: validation.data.paymentReference,
+      amount: validation.data.paymentAmount || 49.99,
+      receiptUrl: validation.data.receiptUrl || null,
       ipAddress: ip,
     });
 

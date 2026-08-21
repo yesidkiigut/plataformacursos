@@ -15,7 +15,7 @@ import { UserRole } from '../../core/domain/enums/user-role.enum';
 import { UserStatus } from '../../core/domain/enums/user-status.enum';
 import { PaymentStatus } from '../../core/domain/enums/payment-status.enum';
 
-// 1. Users Table
+// 1. Users Table (with identification and contact information)
 export const usersTable = pgTable(
   'users',
   {
@@ -23,6 +23,10 @@ export const usersTable = pgTable(
     email: varchar('email', { length: 255 }).notNull().unique(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
     fullName: varchar('full_name', { length: 255 }).notNull(),
+    documentType: varchar('document_type', { length: 30 }),
+    documentNumber: varchar('document_number', { length: 50 }),
+    phone: varchar('phone', { length: 30 }),
+    address: varchar('address', { length: 255 }),
     role: varchar('role', { length: 20 }).$type<UserRole>().notNull().default(UserRole.USER),
     status: varchar('status', { length: 30 }).$type<UserStatus>().notNull().default(UserStatus.PENDING_APPROVAL),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -32,6 +36,7 @@ export const usersTable = pgTable(
     index('idx_users_email').on(table.email),
     index('idx_users_status').on(table.status),
     index('idx_users_role').on(table.role),
+    index('idx_users_doc').on(table.documentNumber),
   ]
 );
 

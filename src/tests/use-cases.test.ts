@@ -177,10 +177,14 @@ describe('🧪 E-Learning Platform - Core Hexagonal Use Cases', () => {
     deleteCourseUseCase = new DeleteCourseUseCase(courseRepo, userRepo);
   });
 
-  it('1. Registro de usuario con comprobante de pago PENDING', async () => {
+  it('1. Registro de usuario con comprobante de pago PENDING y datos de contacto', async () => {
     const result = await registerUseCase.execute({
       email: 'estudiante@example.com',
-      fullName: 'Estudiante',
+      fullName: 'Estudiante Prueba',
+      documentType: 'CC',
+      documentNumber: '1098765432',
+      phone: '+573001234567',
+      address: 'Calle 100 # 15-20',
       password: 'Password123!',
       referenceNumber: 'TRANSF-987654',
       amount: 49.99,
@@ -189,6 +193,12 @@ describe('🧪 E-Learning Platform - Core Hexagonal Use Cases', () => {
     assert.equal(result.user.status, UserStatus.PENDING_APPROVAL);
     assert.equal(result.payment.referenceNumber, 'TRANSF-987654');
     assert.equal(emailService.pendingEmails.length, 1);
+
+    const savedUser = await userRepo.findById(result.user.id);
+    assert.equal(savedUser?.documentType, 'CC');
+    assert.equal(savedUser?.documentNumber, '1098765432');
+    assert.equal(savedUser?.phone, '+573001234567');
+    assert.equal(savedUser?.address, 'Calle 100 # 15-20');
   });
 
   it('2. Aprobación manual por ADMIN activa usuario y pago', async () => {

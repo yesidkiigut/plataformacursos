@@ -35,6 +35,10 @@ export class RegisterPendingUserUseCase {
         email: normalizedEmail,
         fullName: input.fullName,
         passwordHash,
+        documentType: input.documentType,
+        documentNumber: input.documentNumber,
+        phone: input.phone,
+        address: input.address,
       },
       userId
     );

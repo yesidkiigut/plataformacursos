@@ -7,6 +7,10 @@ export interface UserProperties {
   email: string;
   passwordHash: string;
   fullName: string;
+  documentType?: string | null;
+  documentNumber?: string | null;
+  phone?: string | null;
+  address?: string | null;
   role: UserRole;
   status: UserStatus;
   createdAt: Date;
@@ -30,6 +34,10 @@ export class User {
       email: data.email.toLowerCase().trim(),
       passwordHash: data.passwordHash,
       fullName: data.fullName.trim(),
+      documentType: data.documentType || null,
+      documentNumber: data.documentNumber ? data.documentNumber.trim() : null,
+      phone: data.phone ? data.phone.trim() : null,
+      address: data.address ? data.address.trim() : null,
       role: UserRole.USER,
       status: UserStatus.PENDING_APPROVAL,
       createdAt: now,
@@ -51,6 +59,22 @@ export class User {
 
   public get fullName(): string {
     return this.props.fullName;
+  }
+
+  public get documentType(): string | null | undefined {
+    return this.props.documentType;
+  }
+
+  public get documentNumber(): string | null | undefined {
+    return this.props.documentNumber;
+  }
+
+  public get phone(): string | null | undefined {
+    return this.props.phone;
+  }
+
+  public get address(): string | null | undefined {
+    return this.props.address;
   }
 
   public get role(): UserRole {
@@ -99,6 +123,10 @@ export class User {
       id: this.props.id,
       email: this.props.email,
       fullName: this.props.fullName,
+      documentType: this.props.documentType,
+      documentNumber: this.props.documentNumber,
+      phone: this.props.phone,
+      address: this.props.address,
       role: this.props.role,
       status: this.props.status,
       createdAt: this.props.createdAt,

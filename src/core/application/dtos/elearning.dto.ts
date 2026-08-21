@@ -8,6 +8,10 @@ export interface RegisterPendingUserInput {
   email: string;
   password: string;
   fullName: string;
+  documentType?: string | null;
+  documentNumber?: string | null;
+  phone?: string | null;
+  address?: string | null;
   referenceNumber: string;
   amount: number;
   receiptUrl?: string | null;
