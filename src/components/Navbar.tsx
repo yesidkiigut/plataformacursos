@@ -26,10 +26,15 @@ export const Navbar: React.FC<NavbarProps> = ({ currentUser, branding }) => {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/login';
-    } catch {
-      window.location.href = '/login';
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+    } catch (err) {
+      console.error('Error al cerrar sesión:', err);
+    } finally {
+      window.location.replace('/login');
     }
   };
 
