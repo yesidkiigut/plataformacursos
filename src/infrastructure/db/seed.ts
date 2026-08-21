@@ -8,25 +8,30 @@ import { db } from './client';
 import { usersTable, coursesTable, modulesTable, lessonsTable, moduleResourcesTable } from './schema';
 import { UserRole } from '../../core/domain/enums/user-role.enum';
 import { UserStatus } from '../../core/domain/enums/user-status.enum';
+import { syncTables } from './sync-tables';
 import { eq } from 'drizzle-orm';
 
 async function seed() {
-  console.log('🌱 Actualizando Seed de Plataforma E-Learning con Módulos, Clases y Archivos PDF/Word...');
+  // 1. Asegurar primero que las tablas existan en PostgreSQL
+  console.log('📦 Verificando estructura de tablas en PostgreSQL...');
+  await syncTables();
+
+  console.log('🌱 Poblando datos iniciales (Cursos, Módulos, Clases y Material PDF/Word)...');
 
   const adminPasswordHash = await bcrypt.hash('Admin@Secure2026!', 12);
   const adminId = randomUUID();
 
-  // 1. Super Admin
+  // 2. Super Admin
   await db.insert(usersTable).values({
     id: adminId,
     email: 'admin@app.example.com',
     passwordHash: adminPasswordHash,
-    fullName: 'Director Académico Platzi',
+    fullName: 'Director Académico',
     role: UserRole.ADMIN,
     status: UserStatus.ACTIVE,
   }).onConflictDoNothing();
 
-  // 2. Buscar o crear Curso 1
+  // 3. Buscar o crear Curso 1
   let course = (await db.select().from(coursesTable).where(eq(coursesTable.slug, 'curso-arquitectura-hexagonal-typescript')).limit(1))[0];
 
   if (!course) {
@@ -42,7 +47,7 @@ async function seed() {
     course = (await db.select().from(coursesTable).where(eq(coursesTable.id, courseId)).limit(1))[0];
   }
 
-  // 3. Buscar o crear Módulo 1
+  // 4. Buscar o crear Módulo 1
   let moduleRow = (await db.select().from(modulesTable).where(eq(modulesTable.courseId, course.id)).limit(1))[0];
   if (!moduleRow) {
     const modId = randomUUID();
@@ -55,7 +60,7 @@ async function seed() {
     moduleRow = (await db.select().from(modulesTable).where(eq(modulesTable.id, modId)).limit(1))[0];
   }
 
-  // 4. Limpiar lecciones viejas y registrar lecciones con videos funcionales
+  // 5. Limpiar lecciones viejas y registrar lecciones con videos funcionales
   await db.delete(lessonsTable).where(eq(lessonsTable.moduleId, moduleRow.id));
 
   await db.insert(lessonsTable).values([
@@ -81,7 +86,7 @@ async function seed() {
     },
   ]);
 
-  // 5. Recursos Descargables del Módulo (PDF, Word, etc.)
+  // 6. Recursos Descargables del Módulo (PDF, Word, etc.)
   await db.delete(moduleResourcesTable).where(eq(moduleResourcesTable.moduleId, moduleRow.id));
 
   await db.insert(moduleResourcesTable).values([
@@ -111,7 +116,7 @@ async function seed() {
     },
   ]);
 
-  console.log('✅ Base de datos sincronizada con recursos descargables (PDF, Word, ZIP).');
+  console.log('✅ Base de datos inicializada y poblada con cursos, clases y recursos.');
   console.log('🔑 Credenciales Admin: admin@app.example.com / Admin@Secure2026!');
   process.exit(0);
 }
