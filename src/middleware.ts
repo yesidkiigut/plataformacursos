@@ -12,9 +12,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const { url, cookies, redirect, locals } = context;
   const pathname = url.pathname;
+  const isExplicitLogout = pathname === '/logout' || url.searchParams.get('logout') === '1';
 
-  let accessToken = cookies.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
-  const refreshToken = cookies.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
+  // Si es una solicitud de cierre de sesión, limpiar cookies y sesión
+  if (isExplicitLogout) {
+    cookies.delete(COOKIE_NAMES.ACCESS_TOKEN, { path: '/' });
+    cookies.delete(COOKIE_NAMES.REFRESH_TOKEN, { path: '/' });
+    locals.user = undefined;
+    if (pathname === '/logout') {
+      return redirect('/login');
+    }
+  }
+
+  let accessToken = isExplicitLogout ? undefined : cookies.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
+  const refreshToken = isExplicitLogout ? undefined : cookies.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
   // 1. Validar Access Token
   if (accessToken) {

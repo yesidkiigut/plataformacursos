@@ -33,19 +33,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentUser, branding }) => {
   const primaryColor = branding?.primaryColor || '#3b82f6';
   const secondaryColor = branding?.secondaryColor || '#10b981';
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     setLoggingOut(true);
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Cache-Control': 'no-cache' },
-      });
-    } catch (err) {
-      console.error('Error al cerrar sesión:', err);
-    } finally {
-      window.location.replace('/login');
-    }
+    window.location.href = '/api/auth/logout';
   };
 
   return (
