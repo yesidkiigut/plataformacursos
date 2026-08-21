@@ -21,23 +21,36 @@ export class DrizzleCourseRepository implements ICourseRepository {
   }
 
   public async findAll(onlyPublished = true): Promise<Course[]> {
-    const query = this.db.select().from(coursesTable);
-    const rows = onlyPublished
-      ? await query.where(eq(coursesTable.isPublished, true)).orderBy(desc(coursesTable.createdAt))
-      : await query.orderBy(desc(coursesTable.createdAt));
-    return rows.map((r) => this.mapToDomain(r));
+    try {
+      const query = this.db.select().from(coursesTable);
+      const rows = onlyPublished
+        ? await query.where(eq(coursesTable.isPublished, true)).orderBy(desc(coursesTable.createdAt))
+        : await query.orderBy(desc(coursesTable.createdAt));
+      return rows.map((r) => this.mapToDomain(r));
+    } catch (error) {
+      console.warn('[CourseRepository] Error al consultar cursos:', error);
+      return [];
+    }
   }
 
   public async findById(id: string): Promise<Course | null> {
-    const rows = await this.db.select().from(coursesTable).where(eq(coursesTable.id, id)).limit(1);
-    if (!rows || rows.length === 0) return null;
-    return this.mapToDomain(rows[0]);
+    try {
+      const rows = await this.db.select().from(coursesTable).where(eq(coursesTable.id, id)).limit(1);
+      if (!rows || rows.length === 0) return null;
+      return this.mapToDomain(rows[0]);
+    } catch {
+      return null;
+    }
   }
 
   public async findBySlug(slug: string): Promise<Course | null> {
-    const rows = await this.db.select().from(coursesTable).where(eq(coursesTable.slug, slug.toLowerCase().trim())).limit(1);
-    if (!rows || rows.length === 0) return null;
-    return this.mapToDomain(rows[0]);
+    try {
+      const rows = await this.db.select().from(coursesTable).where(eq(coursesTable.slug, slug.toLowerCase().trim())).limit(1);
+      if (!rows || rows.length === 0) return null;
+      return this.mapToDomain(rows[0]);
+    } catch {
+      return null;
+    }
   }
 
   public async save(course: Course): Promise<void> {

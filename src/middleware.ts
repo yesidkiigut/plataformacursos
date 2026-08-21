@@ -2,10 +2,14 @@ import { defineMiddleware } from 'astro:middleware';
 import { COOKIE_NAMES } from './infrastructure/security/cookies.helper';
 import { JwtAuthService } from './infrastructure/adapters/security/jwt-auth.service';
 import { UserRole } from './core/domain/enums/user-role.enum';
+import { ensureDatabaseBootstrapped } from './infrastructure/db/auto-bootstrap';
 
 const authService = new JwtAuthService();
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // Asegurar que la base de datos esté inicializada en el primer request
+  await ensureDatabaseBootstrapped();
+
   const { url, cookies, redirect, locals } = context;
   const pathname = url.pathname;
 

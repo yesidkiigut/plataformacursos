@@ -22,13 +22,27 @@ export class DrizzlePlatformSettingsRepository implements IPlatformSettingsRepos
   }
 
   public async getSettings(): Promise<PlatformSettings> {
-    const rows = await this.db.select().from(platformSettingsTable).where(eq(platformSettingsTable.id, 'default')).limit(1);
-    if (!rows || rows.length === 0) {
-      const defaultSettings = PlatformSettings.createDefault();
-      await this.saveSettings(defaultSettings);
-      return defaultSettings;
+    try {
+      const rows = await this.db
+        .select()
+        .from(platformSettingsTable)
+        .where(eq(platformSettingsTable.id, 'default'))
+        .limit(1);
+
+      if (!rows || rows.length === 0) {
+        const defaultSettings = PlatformSettings.createDefault();
+        try {
+          await this.saveSettings(defaultSettings);
+        } catch {
+          // Non-blocking if table is being synced
+        }
+        return defaultSettings;
+      }
+      return this.mapToDomain(rows[0]);
+    } catch (error) {
+      console.warn('[PlatformSettings] Advertencia al leer platform_settings, retornando configuración por defecto:', error);
+      return PlatformSettings.createDefault();
     }
-    return this.mapToDomain(rows[0]);
   }
 
   public async saveSettings(settings: PlatformSettings): Promise<void> {

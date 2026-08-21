@@ -1,10 +1,39 @@
 import { sql } from 'drizzle-orm';
 import { db } from './client';
+import bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 
-async function syncTables() {
-  console.log('🔄 Sincronizando tablas del modelo E-Learning en PostgreSQL...');
+export async function syncTables() {
+  console.log('🔄 Sincronizando todas las tablas del modelo E-Learning en PostgreSQL...');
 
-  // 1. Payment Records
+  // 1. Users Table
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "users" (
+      "id" uuid PRIMARY KEY,
+      "email" varchar(255) NOT NULL UNIQUE,
+      "password_hash" varchar(255) NOT NULL,
+      "full_name" varchar(255) NOT NULL,
+      "role" varchar(20) DEFAULT 'USER' NOT NULL,
+      "status" varchar(30) DEFAULT 'PENDING_APPROVAL' NOT NULL,
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+    );
+  `);
+
+  // 2. Audit Logs Table
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "audit_logs" (
+      "id" uuid PRIMARY KEY,
+      "actor_id" uuid REFERENCES "users"("id") ON DELETE SET NULL,
+      "action" varchar(100) NOT NULL,
+      "target_id" uuid,
+      "metadata" jsonb DEFAULT '{}'::jsonb NOT NULL,
+      "ip_address" varchar(45),
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL
+    );
+  `);
+
+  // 3. Payment Records Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "payment_records" (
       "id" uuid PRIMARY KEY,
@@ -17,7 +46,7 @@ async function syncTables() {
     );
   `);
 
-  // 2. Courses
+  // 4. Courses Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "courses" (
       "id" uuid PRIMARY KEY,
@@ -31,7 +60,7 @@ async function syncTables() {
     );
   `);
 
-  // 3. Modules
+  // 5. Modules Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "modules" (
       "id" uuid PRIMARY KEY,
@@ -41,7 +70,7 @@ async function syncTables() {
     );
   `);
 
-  // 4. Lessons
+  // 6. Lessons Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "lessons" (
       "id" uuid PRIMARY KEY,
@@ -55,7 +84,7 @@ async function syncTables() {
     );
   `);
 
-  // 5. Module Resources
+  // 7. Module Resources Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "module_resources" (
       "id" uuid PRIMARY KEY,
@@ -68,7 +97,7 @@ async function syncTables() {
     );
   `);
 
-  // 6. Platform Settings (White-labeling)
+  // 8. Platform Settings Table (White-labeling)
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "platform_settings" (
       "id" varchar(50) PRIMARY KEY DEFAULT 'default',
@@ -90,7 +119,7 @@ async function syncTables() {
     ON CONFLICT ("id") DO NOTHING;
   `);
 
-  // 7. User Progress
+  // 9. User Progress Table
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "user_progress" (
       "id" uuid PRIMARY KEY,
@@ -103,7 +132,17 @@ async function syncTables() {
     );
   `);
 
+  // 10. Default Admin Creation (Auto-Seed on Fresh DB)
+  const defaultAdminPass = await bcrypt.hash('Admin@Secure2026!', 12);
+  await db.execute(sql`
+    INSERT INTO "users" ("id", "email", "password_hash", "full_name", "role", "status")
+    VALUES (${randomUUID()}, 'admin@app.example.com', ${defaultAdminPass}, 'Director Académico', 'ADMIN', 'ACTIVE')
+    ON CONFLICT ("email") DO NOTHING;
+  `);
+
   // Índices
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_users_email" ON "users" ("email");`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_users_status" ON "users" ("status");`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_courses_slug" ON "courses" ("slug");`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_courses_published" ON "courses" ("is_published");`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_modules_course" ON "modules" ("course_id");`);
@@ -113,11 +152,14 @@ async function syncTables() {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_progress_user" ON "user_progress" ("user_id");`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_progress_lesson" ON "user_progress" ("lesson_id");`);
 
-  console.log('✅ Tablas de personalización de plataforma y recursos sincronizadas en PostgreSQL.');
-  process.exit(0);
+  console.log('✅ Todas las tablas, índices y administrador inicial fueron sincronizados con éxito.');
 }
 
-syncTables().catch((err) => {
-  console.error('❌ Error al sincronizar tablas:', err);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('sync-tables.ts')) {
+  syncTables()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('❌ Error al sincronizar tablas:', err);
+      process.exit(1);
+    });
+}
