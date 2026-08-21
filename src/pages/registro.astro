@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { RegisterForm } from '../components/RegisterForm';
+---
+
+<Layout title="Crear Cuenta">
+  <div class="flex-1 flex items-center justify-center px-4 py-12">
+    <RegisterForm client:load />
+  </div>
+</Layout>

@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { UserDashboard } from '../components/UserDashboard';
+
+const user = Astro.locals.user;
+
+if (!user) {
+  return Astro.redirect('/login');
+}
+---
+
+<Layout title="Dashboard de Usuario">
+  <div class="flex-1 py-6">
+    <UserDashboard client:load user={user} />
+  </div>
+</Layout>

@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: secure_app_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: secure_app_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d secure_app_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: secure_app_backend
+    restart: always
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./src:/app/src
+    environment:
+      PORT: 4000
+      DATABASE_URL: "postgres://postgres:postgres@postgres:5432/secure_app_db"
+      JWT_ACCESS_SECRET: "super-secret-access-token-key-change-this-in-production-min-32-chars"
+      JWT_REFRESH_SECRET: "super-secret-refresh-token-key-change-this-in-production-min-32-chars"
+      EMAIL_PROVIDER: "mock"
+      RESEND_API_KEY: "re_mock_key"
+      EMAIL_FROM: "noreply@app.example.com"
+      NODE_ENV: "development"
+    command: npm run backend:dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

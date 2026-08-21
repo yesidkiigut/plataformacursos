@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { AdminPanel } from '../components/AdminPanel';
+import { UserRole } from '../core/domain/enums/user-role.enum';
+
+const user = Astro.locals.user;
+
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+if (user.role !== UserRole.ADMIN) {
+  return Astro.redirect('/dashboard?error=unauthorized_admin');
+}
+---
+
+<Layout title="Panel de Administración - Aprobaciones, Cursos y Marca">
+  <div class="flex-1 py-6">
+    <AdminPanel client:load />
+  </div>
+</Layout>

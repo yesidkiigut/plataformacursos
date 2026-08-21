@@ -1,0 +1,64 @@
+---
+import '../styles/global.css';
+import { Navbar } from '../components/Navbar';
+import { container } from '../infrastructure/container';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Plataforma de Cursos y Arquitectura de Software' } = Astro.props;
+const user = Astro.locals.user;
+
+// Obtener configuración de marca personalizada de la base de datos
+const settings = (await container.platformSettingsRepository.getSettings()).toJSON();
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href={settings.faviconUrl || "/favicon.svg"} />
+    <title>{title} | {settings.platformName}</title>
+    <meta name="description" content={description || settings.tagline} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style define:vars={{ primaryColor: settings.primaryColor, secondaryColor: settings.secondaryColor }}>
+      :root {
+        --color-brand-primary: var(--primaryColor);
+        --color-brand-secondary: var(--secondaryColor);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+    <!-- Interactive Navigation Island -->
+    <Navbar client:load currentUser={user} branding={settings} />
+
+    <!-- Main Content Slot -->
+    <main class="flex-1 flex flex-col">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/80 py-8 px-4 text-center text-xs text-slate-500">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          © {new Date().getFullYear()} {settings.platformName}. {settings.tagline}
+        </div>
+        <div class="flex gap-4 text-[11px] text-slate-400">
+          <span>Arquitectura Hexagonal</span>
+          <span>•</span>
+          <span>PostgreSQL</span>
+          <span>•</span>
+          <span>Astro SSR & React</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
