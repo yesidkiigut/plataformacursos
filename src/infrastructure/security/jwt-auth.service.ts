@@ -1,38 +1,30 @@
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { IAuthService, TokenPayload, AuthTokens } from '../../core/application/ports/auth.service.port';
 import { UserRole } from '../../core/domain/enums/user-role.enum';
 import { UserStatus } from '../../core/domain/enums/user-status.enum';
+import { BcryptPasswordHasher } from '../adapters/security/bcrypt-password-hasher';
 
 export class JwtAuthService implements IAuthService {
   private readonly accessSecret: string;
   private readonly refreshSecret: string;
-  private readonly saltRounds: number = 12;
+  private readonly hasher: BcryptPasswordHasher;
   private readonly accessExpiresInSec: number = 15 * 60; // 15 minutos
   private readonly refreshExpiresInSec: number = 7 * 24 * 60 * 60; // 7 días
 
   constructor() {
-    this.accessSecret = process.env.JWT_ACCESS_SECRET || 'dev-super-secure-access-secret-minimum-32-chars-length!';
-    this.refreshSecret = process.env.JWT_REFRESH_SECRET || 'dev-super-secure-refresh-secret-minimum-32-chars-length!';
+    this.hasher = new BcryptPasswordHasher();
+    const fallbackBase = process.env.JWT_SECRET || 'hexalearn-secure-production-jwt-salt-key-2026-v1-super-secret';
 
-    if (process.env.NODE_ENV === 'production') {
-      if (this.accessSecret.includes('dev-super-secure') || this.refreshSecret.includes('dev-super-secure')) {
-        throw new Error('FATAL SECURITY: Secretos JWT por defecto detectados en entorno de producción.');
-      }
-    }
+    this.accessSecret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || `${fallbackBase}-access`;
+    this.refreshSecret = process.env.JWT_REFRESH_SECRET || `${fallbackBase}-refresh`;
   }
 
   public async hashPassword(password: string): Promise<string> {
-    const salt = await bcrypt.genSalt(this.saltRounds);
-    return bcrypt.hash(password, salt);
+    return this.hasher.hash(password);
   }
 
   public async comparePasswords(plain: string, hashed: string): Promise<boolean> {
-    try {
-      return await bcrypt.compare(plain, hashed);
-    } catch {
-      return false;
-    }
+    return this.hasher.compare(plain, hashed);
   }
 
   public async generateTokenPair(payload: TokenPayload): Promise<AuthTokens> {

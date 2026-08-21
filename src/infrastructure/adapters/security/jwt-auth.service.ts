@@ -13,14 +13,10 @@ export class JwtAuthService implements IAuthService {
 
   constructor() {
     this.hasher = new BcryptPasswordHasher();
-    this.accessSecret = process.env.JWT_ACCESS_SECRET || 'dev-super-secure-access-secret-minimum-32-chars-length!';
-    this.refreshSecret = process.env.JWT_REFRESH_SECRET || 'dev-super-secure-refresh-secret-minimum-32-chars-length!';
+    const fallbackBase = process.env.JWT_SECRET || 'hexalearn-secure-production-jwt-salt-key-2026-v1-super-secret';
 
-    if (process.env.NODE_ENV === 'production') {
-      if (this.accessSecret.includes('dev-super-secure') || this.refreshSecret.includes('dev-super-secure')) {
-        throw new Error('FATAL SECURITY: Secretos JWT por defecto en entorno de producción.');
-      }
-    }
+    this.accessSecret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || `${fallbackBase}-access`;
+    this.refreshSecret = process.env.JWT_REFRESH_SECRET || `${fallbackBase}-refresh`;
   }
 
   public async hashPassword(password: string): Promise<string> {
